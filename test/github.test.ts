@@ -80,7 +80,7 @@ describe('fetchRetry', () => {
       { status: 500, body: 'error' },
       { status: 500, body: 'error' },
     )
-    await rejects(github.fetchRetry(github.withRetries(tok, 2), url, init), /reponse status 500/)
+    await rejects(github.fetchRetry(github.withRetries(tok, 2), url, init), /response status 500/)
     strictEqual(ctx.fetches.length, 3) // 1 initial + 2 retries
   })
 
@@ -88,7 +88,7 @@ describe('fetchRetry', () => {
     using _ = mockFetch(
       { status: 500, body: 'error' },
     )
-    await rejects(github.fetchRetry(github.withRetries(tok, 0), url, init), /reponse status 500/)
+    await rejects(github.fetchRetry(github.withRetries(tok, 0), url, init), /response status 500/)
   })
 
   it('throws immediately when fetch throws', async () => {

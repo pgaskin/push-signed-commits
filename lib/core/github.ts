@@ -318,7 +318,7 @@ export async function fetchRetry(token: GitHubToken, url: URL, init: RequestInit
         if (resp.headers.get('x-ratelimit-remaining') == '0' && (resp.status == 403 || resp.status == 429)) {
           throw new Error(jsonify`hit rate limit (body: ${text})`)
         }
-        throw new Error((isRetryable ? `` : `non-retryable `) + jsonify`reponse status ${resp.status} (body: ${text})`)
+        throw new Error((isRetryable ? `` : `non-retryable `) + jsonify`response status ${resp.status} (body: ${text})`)
       }
 
       return [resp, text] as const
