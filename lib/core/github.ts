@@ -340,9 +340,10 @@ export async function fetchRetry(token: GitHubToken, url: URL, init: RequestInit
         continue
       }
 
-      const rateLimitReset = resp?.headers.get('x-ratelimit-reset')
+      // the reset time is sent with most responses, but is only relevant if the limit is exhausted
+      const rateLimitReset = resp?.headers.get('x-ratelimit-remaining') === '0' ? resp.headers.get('x-ratelimit-reset') : null
       if (rateLimitReset) {
-        const delay = Math.max(0, parseInt(rateLimitReset) * 1000 - Date.now())
+        const delay = Math.max(0, parseInt(rateLimitReset, 10) * 1000 - Date.now()) + 1000
         retryLog?.(`${prefix}: retrying failed (${err}) request after ${delay}ms (x-ratelimit-reset)`)
         debug(`${prefix}: retrying in ${delay}ms (x-ratelimit-reset)`)
         await new Promise(resolve => setTimeout(resolve, delay))
