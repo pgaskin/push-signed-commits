@@ -71,7 +71,8 @@ const spec = {
   dryRun: { type: 'bool', short: 'n', long: 'dry-run', help: 'do not actually push commits, just print the mutations' }, // matches most tools
   githubToken: { type: 'str', kind: 'token', long: 'github-token', env: 'GITHUB_TOKEN', help: 'github token with contents:write permission', parse: t => t ? t as GitHubToken : null }, // env is standard
   githubApiUrl: { type: 'str', kind: 'url', long: 'github-api-url', env: 'GITHUB_API_URL', help: 'github api url', default: DefaultGitHubApi, parse: u => (validateBaseUrl(u), u as GitHubApiUrl) }, // env is standard
-  githubGraphqlUrl: { type: 'str', kind: 'url', long: 'github-grqphql-url', env: 'GITHUB_GRAPHQL_URL', help: 'github graphql api url', default: DefaultGitHubGraphql, parse: u => (validateBaseUrl(u), u as GitHubGraphqlUrl) }, // env is standard
+  githubGraphqlUrl: { type: 'str', kind: 'url', long: 'github-graphql-url', env: 'GITHUB_GRAPHQL_URL', help: 'github graphql api url', default: DefaultGitHubGraphql, parse: u => (validateBaseUrl(u), u as GitHubGraphqlUrl) }, // env is standard
+  githubGraphqlUrlOld: { type: 'str', kind: 'url', long: 'github-grqphql-url', parse: u => u ? (validateBaseUrl(u), u as GitHubGraphqlUrl) : null }, // for backwards compat (typo through v1.2.1)
   appId: { type: 'str', kind: 'app-id|client-id', long: 'app', help: 'authenticate as a github app with the specified id (overrides --github-token, must be the client id if using github actions oidc)', parse: n => n || null },
   appKey: { type: 'str', kind: 'pem', long: 'app-key', env: 'APP_PRIVATE_KEY', help: 'the private key to use if authenticating as a github app (can be base64-encoded or contain escaped newlines, uses github actions oidc if not set)', parse: s => s ? parsePrivateKey(s) : null },
   git: { type: 'str', kind: 'cmd', long: 'git', help: 'the git executable to use', default: 'git' },
@@ -108,10 +109,11 @@ export function inputs(env: NodeJS.ProcessEnv, argv: string[]): Input & {
     branch: args[1],
     revision: args.length > 2 ? args[2] : null,
   }
-  const {commitMessageFile, ...opt} = opts
+  const {commitMessageFile, githubGraphqlUrlOld, ...opt} = opts
   return {
     ...opt, ...pos,
     commitMessage: commitMessageFile ?? opt.commitMessage,
+    githubGraphqlUrl: githubGraphqlUrlOld ?? opt.githubGraphqlUrl,
   }
 }
 
