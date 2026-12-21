@@ -64,7 +64,7 @@ Commits created with this action:
 - Preserves the original commit message (it will be converted to utf-8 if in a different encoding).
 - Preserves all file content and attributes, including binaries and [unusual](https://git-scm.com/docs/git-config#Documentation/git-config.txt-corequotePath) file names with spaces or special characters.
 
-The [`createCommitOnBranch`](https://docs.github.com/en/graphql/reference/mutations#createcommitonbranch) does not support creating new branches, or creating commits which contain:
+The [`createCommitOnBranch`](https://docs.github.com/en/graphql/reference/mutations#createcommitonbranch) mutation does not support creating new branches, or creating commits which contain:
 - Extremely large files.
 - Multiple parents (i.e., merge commits).
 - Symbolic links.
@@ -80,7 +80,7 @@ The newly created commits will not be automatically pulled, but the new hashes a
 This tool is very robust:
 - All input is validated and all errors are checked.
 - The behaviour is not affected by differences in the local git config, including:
-  - Working tree line ending conversions (e.g.,[`core.autocrlf`](https://git-scm.com/docs/git-config#Documentation/git-config.txt-coreautocrlf)).
+  - Working tree line ending conversions (e.g., [`core.autocrlf`](https://git-scm.com/docs/git-config#Documentation/git-config.txt-coreautocrlf)).
   - Diff configuration (e.g., [`diff.renames`](https://git-scm.com/docs/git-config#Documentation/git-config.txt-diffrenames))
   - Commit message encoding (e.g., [`i18n.commitEncoding`](https://git-scm.com/docs/git-config#Documentation/git-config.txt-i18ncommitEncoding))
 - Retries failed API calls with automatic throttling.
@@ -276,8 +276,8 @@ GITHUB_TOKEN=github_pat_xxx npx -y push-signed-commits@v1.2.1 username/repo mast
   with:
     revision: HEAD@{u}..HEAD
   id: push
-- run: git fetch @{u} && git reset --soft ${{ steps.push.outputs.pushed-oid }}
-  if: steps.push.outputs.commit-oid != ''
+- run: git fetch && git reset --soft ${{ steps.push.outputs.pushed-oid }}
+  if: steps.push.outputs.pushed-oid != ''
 ```
 
 #### Push a single commit to a specific branch on another repository as a GitHub App
@@ -302,7 +302,7 @@ APP_PRIVATE_KEY="$(< private.pem)" npx -y push-signed-commits@v1.2.1 -C other-re
 
 #### Push a single commit to a specific branch on another repository as a GitHub App using GitHub Actions OIDC
 
-Instead of a private key, a GitHub App installation token can be created using GitHub Actions OIDC. The workflow must have the `id-token:write` permission, the app must be specified using the client ID (i.e., not the numerica app ID), and a matching workflow federation policy must be configured. See the GitHub [changelog post](https://blog.github.com/changelog/2026-12-18-github-apps-now-trust-actions-workflows-as-credentials/) for more information.
+Instead of a private key, a GitHub App installation token can be created using GitHub Actions OIDC. The workflow must have the `id-token:write` permission, the app must be specified using the client ID (i.e., not the numeric app ID), and a matching workload federation policy must be configured for the app. This is currently in public preview and only supports private apps owned by the same organization as the workflow. See the GitHub [documentation](https://docs.github.com/actions/how-tos/secure-your-work/security-harden-deployments/workload-federation-in-github-apps) and [changelog post](https://blog.github.com/changelog/2026-12-18-github-apps-now-trust-actions-workflows-as-credentials/) for more information.
 
 ```yaml
 permissions:

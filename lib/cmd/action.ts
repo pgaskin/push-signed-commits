@@ -28,7 +28,7 @@ export class ActionInputError extends Error {
   }
 }
 
-/** GitHub Actions point. */
+/** GitHub Actions entry point. */
 export async function main(opts: {
   env: NodeJS.ProcessEnv,
   stderr: NodeJS.WriteStream,

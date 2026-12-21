@@ -86,11 +86,11 @@ inputs:
       The private key to use if authenticating as a GitHub App. Can be
       base64-encoded or contain escaped ('\n') newlines. If not set, GitHub
       Actions OIDC is used instead, which requires the 'id-token:write'
-      permission and an app configured with a matching workflow federation
+      permission and an app configured with a matching workload federation
       policy.
   git-binary:
     description:
-      The git binary to use. If not sepecified, the one in the PATH is used.
+      The git binary to use. If not specified, the one in the PATH is used.
 
 outputs:
   not-pushable:
@@ -105,15 +105,15 @@ outputs:
   pushed-oid:
     description:
       The new commit hash of the last commit pushed, or an empty string if no
-      commits were pushed. On failure, it contains the ones pushed so far. Not
-      set if 'dry-run'.
+      commits were pushed. On failure, it contains the last one pushed so far.
+      Not set if 'dry-run'.
   local-commit-oids:
     description:
       The local commit hashes of all commits pushed corresponding to the ones in
-      commit-oids. Not set if creating a new commit from the staging area. Still
+      pushed-oids. Not set if creating a new commit from the staging area. Still
       set if 'dry-run'.
   local-commit-oid:
     description:
-      The local commit hashes of the last commit pushed corresponding to the
-      ones in commit-oids. Not set if creating a new commit from the staging
-      area. Still set if 'dry-run'.
+      The local commit hash of the last commit pushed corresponding to the one
+      in pushed-oid. Not set if creating a new commit from the staging area.
+      Still set if 'dry-run'.

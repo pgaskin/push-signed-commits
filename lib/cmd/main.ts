@@ -97,7 +97,7 @@ export async function main(log: (msg?: string) => void, input: Input, done?: (ou
           if (claims !== undefined) {
             log(styleText('yellow', `GitHub Actions OIDC token claims:`))
             log(styleText('gray', JSON.stringify(claims, null, 2)))
-            throw new Error(`Failed to create app installation token for repo ${input.repository} (check whether the token claims match the workflow federation policy): ${err}`)
+            throw new Error(`Failed to create app installation token for repo ${input.repository} (check whether the token claims match a workload federation policy for the app): ${err}`)
           }
           throw new Error(`Failed to create app installation token for repo ${input.repository}: ${err}`)
         }
