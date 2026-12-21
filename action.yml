@@ -80,11 +80,14 @@ inputs:
       The installation ID will be detected based on 'repository'. Overrides
       'github-token'. The app must have the 'contents:write' permission. If you
       already have an app installation token, you can pass it via 'github-token'
-      instead.
+      instead. Must be the Client ID if authenticating with GitHub Actions OIDC.
   app-key:
     description:
       The private key to use if authenticating as a GitHub App. Can be
-      base64-encoded or contain escaped ('\n') newlines.
+      base64-encoded or contain escaped ('\n') newlines. If not set, GitHub
+      Actions OIDC is used instead, which requires the 'id-token:write'
+      permission and an app configured with a matching workflow federation
+      policy.
   git-binary:
     description:
       The git binary to use. If not sepecified, the one in the PATH is used.

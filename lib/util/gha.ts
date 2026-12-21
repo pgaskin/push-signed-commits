@@ -23,6 +23,41 @@ export function setOutput(name: string, value: string): void {
   }
 }
 
+// actions/core@v3.0.0/src/oidc-utils.ts
+export function hasIDToken(): boolean {
+  return !!env['ACTIONS_ID_TOKEN_REQUEST_URL'] && !!env['ACTIONS_ID_TOKEN_REQUEST_TOKEN']
+}
+
+// actions/core@v3.0.0/src/oidc-utils.ts, but simpler
+export async function getIDToken(audience?: string): Promise<string> {
+  const url = env['ACTIONS_ID_TOKEN_REQUEST_URL']
+  const token = env['ACTIONS_ID_TOKEN_REQUEST_TOKEN']
+  if (!url || !token) {
+    throw new Error(`Missing ACTIONS_ID_TOKEN_REQUEST_URL or ACTIONS_ID_TOKEN_REQUEST_TOKEN (does the job have the id-token:write permission?)`)
+  }
+  const u = new URL(url)
+  if (audience) {
+    u.searchParams.set('audience', audience)
+  }
+  const resp = await fetch(u, {
+    headers: {
+      'Accept': 'application/json',
+      'Authorization': `Bearer ${token}`,
+    },
+  })
+  const text = await resp.text()
+  if (resp.status !== 200) {
+    throw new Error(`Get OIDC token: response status ${resp.status} (body: ${JSON.stringify(text)})`)
+  }
+  const obj = JSON.parse(text) as {
+    value: string,
+  }
+  if (typeof obj?.value !== 'string' || !obj.value) {
+    throw new Error(`Get OIDC token: response missing value`)
+  }
+  return obj.value
+}
+
 // actions/core@v3.0.0/src/command.ts, but simpler
 export function issueCommand(command: string, properties: {[key: string]: any}, message: string): void {
   let props = ''

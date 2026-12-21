@@ -49,7 +49,7 @@ The only dependencies are git 2.24+ (released on 2019-11-04) and node 24+.
 
 Authentication is done with either:
 - A GitHub Actions token.
-- A GitHub App installation token (it can be automatically created and revoked for you).
+- A GitHub App installation token (it can be automatically created and revoked for you using a private key or GitHub Actions OIDC).
 - A personal access token.
 
 Commits can be specified as:
@@ -298,6 +298,28 @@ The app must have `contents:write` permission. The private key can be base64-enc
 ```bash
 # with a github app installation token (cli)
 APP_PRIVATE_KEY="$(< private.pem)" npx -y push-signed-commits@v1.2.1 -C other-repo --app 1234 username/other-repo master HEAD
+```
+
+#### Push a single commit to a specific branch on another repository as a GitHub App using GitHub Actions OIDC
+
+Instead of a private key, a GitHub App installation token can be created using GitHub Actions OIDC. The workflow must have the `id-token:write` permission, the app must be specified using the client ID (i.e., not the numerica app ID), and a matching workflow federation policy must be configured. See the GitHub [changelog post](https://blog.github.com/changelog/2026-12-18-github-apps-now-trust-actions-workflows-as-credentials/) for more information.
+
+```yaml
+permissions:
+  id-token: write
+steps:
+  - uses: pgaskin/push-signed-commits@v1.2.1
+    with:
+      path: other-repo
+      repository: username/other-repo
+      branch: master
+      revision: HEAD
+      app-id: ${{ vars.app_client_id }}
+```
+
+```bash
+# with a github app installation token (cli, in an action)
+npx -y push-signed-commits@v1.2.1 -C other-repo --app Iv23li0000000000000 username/other-repo master HEAD
 ```
 
 #### Library

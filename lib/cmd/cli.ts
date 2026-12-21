@@ -72,8 +72,8 @@ const spec = {
   githubToken: { type: 'str', kind: 'token', long: 'github-token', env: 'GITHUB_TOKEN', help: 'github token with contents:write permission', parse: t => t ? t as GitHubToken : null }, // env is standard
   githubApiUrl: { type: 'str', kind: 'url', long: 'github-api-url', env: 'GITHUB_API_URL', help: 'github api url', default: DefaultGitHubApi, parse: u => (validateBaseUrl(u), u as GitHubApiUrl) }, // env is standard
   githubGraphqlUrl: { type: 'str', kind: 'url', long: 'github-grqphql-url', env: 'GITHUB_GRAPHQL_URL', help: 'github graphql api url', default: DefaultGitHubGraphql, parse: u => (validateBaseUrl(u), u as GitHubGraphqlUrl) }, // env is standard
-  appId: { type: 'str', kind: 'app-id|client-id', long: 'app', help: 'authenticate as a github app with the specified id (overrides --github-token)', parse: n => n || null },
-  appKey: { type: 'str', kind: 'pem', long: 'app-key', env: 'APP_PRIVATE_KEY', help: 'the private key to use if authenticating as a github app (can be base64-encoded or contain escaped newlines)', parse: s => s ? parsePrivateKey(s) : null },
+  appId: { type: 'str', kind: 'app-id|client-id', long: 'app', help: 'authenticate as a github app with the specified id (overrides --github-token, must be the client id if using github actions oidc)', parse: n => n || null },
+  appKey: { type: 'str', kind: 'pem', long: 'app-key', env: 'APP_PRIVATE_KEY', help: 'the private key to use if authenticating as a github app (can be base64-encoded or contain escaped newlines, uses github actions oidc if not set)', parse: s => s ? parsePrivateKey(s) : null },
   git: { type: 'str', kind: 'cmd', long: 'git', help: 'the git executable to use', default: 'git' },
   help: { type: 'bool', short: 'h', long: 'help', help: 'show this help text' },
   verbose: { type: 'bool', short: 'v', long: 'verbose', help: `show debug output` },

@@ -28,6 +28,7 @@ export function setUserAgent(ua: string): void {
 interface TokenProps {
   maxRetries: number,
   userAgent: string,
+  clientId: string,
 }
 
 type TokenProp = keyof TokenProps
@@ -62,6 +63,11 @@ export function appJwt(appOrClientId: number | string, rsaKey: KeyObject): GitHu
   const signature = sign.sign(rsaKey, 'base64url')
 
   return `${header}.${payload}.${signature}` as GitHubAppJwt
+}
+
+/** Wrap a GitHub Actions OIDC token for use instead of a JWT. */
+export function appOidcJwt(clientId: string, idToken: string): GitHubAppJwt {
+  return withTokenProp(idToken as GitHubToken, 'clientId', clientId) as unknown as GitHubAppJwt
 }
 
 /** Get the GitHub App installation ID for repo. */
@@ -120,6 +126,11 @@ async function request(gh: GitHubApiUrl, token: GitHubToken, method: string, pat
     url.pathname += '/'
   }
   url.pathname += path
+
+  const clientId = tokenProp(token, 'clientId')
+  if (clientId !== undefined) {
+    url.searchParams.set('client_id', clientId) // required when authenticating with an oidc token
+  }
 
   const headers = new Headers({
     'Accept': 'application/vnd.github+json',
@@ -365,7 +376,8 @@ function throttle(interval: number): () => Promise<void> {
 
 const symbols = {
   maxRetries: Symbol('maxRetries'),
-  userAgent: Symbol('userAgent')
+  userAgent: Symbol('userAgent'),
+  clientId: Symbol('clientId'),
 } as const satisfies { [K in keyof TokenProps]: symbol}
 
 function withTokenProp<T extends GitHubToken, U extends TokenProp>(token: T, key: U, val: TokenProps[U]): TokenWithProp<U> {
