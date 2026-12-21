@@ -44,7 +44,7 @@ async function main() {
   if (!/^[a-zA-Z0-9-]+\/[a-zA-Z0-9_.-]+$/.test(repo)) throw new Error(`Failed to extract github repository from package.json`)
   const version = process.argv[2] ?? `v${obj.version}`
   const versionRe = `v[0-9]+[.][0-9]+[.][0-9]+`
-  if (!version || !(new RegExp(`^${versionRe}$`)).test(version)) throw new Error(`Invalid version ${versionRe}`)
+  if (!version || !(new RegExp(`^${versionRe}$`)).test(version)) throw new Error(`Invalid version ${version} (expected ${versionRe})`)
 
   console.log()
   console.log(`Releasing ${repo}@${version}`)
@@ -104,7 +104,7 @@ function updateFile(filename: string, fn: (contents: string, eol: string) => str
   const updateFile = readFileSync(filename, 'utf-8')
   const eol = /\r?\n|\r/.exec(updateFile)?.[0]
   if (!eol || updateFile.split(eol).length < 2) {
-    throw new Error(`Failed to detect EOL for ${fn}`)
+    throw new Error(`Failed to detect EOL for ${filename}`)
   }
   writeFileSync(filename, fn(updateFile, eol))
 }
@@ -117,7 +117,7 @@ function updatePlaceholder(contents: string, eol: string, name: string, replacem
     throw new Error(`Missing placeholder start for ${name}`)
   }
   const j = contents.indexOf(e)
-  if (i < 0) {
+  if (j < 0) {
     throw new Error(`Missing placeholder end for ${name}`)
   }
   if (j < i) {
