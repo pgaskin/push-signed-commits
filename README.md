@@ -6,14 +6,14 @@ Create verified/signed commits as bots or GitHub Actions.
 
 ```yaml
 # with the github actions token
-- uses: pgaskin/push-signed-commits@v1.2.1
+- uses: pgaskin/push-signed-commits@v1.3.0
   with:
     commit-message: commit message
 ```
 
 ```yaml
 # with a github app installation token
-- uses: pgaskin/push-signed-commits@v1.2.1
+- uses: pgaskin/push-signed-commits@v1.3.0
   with:
     path: other-repo
     repository: username/other-repo
@@ -25,17 +25,17 @@ Create verified/signed commits as bots or GitHub Actions.
 
 ```bash
 # with a github token (cli)
-GITHUB_TOKEN=github_pat_xxx npx -y push-signed-commits@v1.2.1 -m 'commit message' username/repo master
+GITHUB_TOKEN=github_pat_xxx npx -y push-signed-commits@v1.3.0 -m 'commit message' username/repo master
 ```
 
 ```bash
 # with a github app installation token (cli)
-APP_PRIVATE_KEY="$(< private.pem)" npx -y push-signed-commits@v1.2.1 -C other-repo -m 'commit message' --app 1234 username/other-repo master
+APP_PRIVATE_KEY="$(< private.pem)" npx -y push-signed-commits@v1.3.0 -C other-repo -m 'commit message' --app 1234 username/other-repo master
 ```
 
 ```bash
 # as a library
-npm install --save push-signed-commits@v1.2.1
+npm install --save push-signed-commits@v1.3.0
 ```
 
 ### Features
@@ -101,7 +101,7 @@ This tool is very robust:
 <!--{inputs}-->
 
 ```yaml
-- uses: pgaskin/push-signed-commits@v1.2.1
+- uses: pgaskin/push-signed-commits@v1.3.0
   with:
 
     # The local repository path relative to the current directory. If you change
@@ -164,14 +164,17 @@ This tool is very robust:
     # The installation ID will be detected based on 'repository'. Overrides
     # 'github-token'. The app must have the 'contents:write' permission. If you
     # already have an app installation token, you can pass it via 'github-token'
-    # instead.
+    # instead. Must be the Client ID if authenticating with GitHub Actions OIDC.
     app-id: ''
 
     # The private key to use if authenticating as a GitHub App. Can be
-    # base64-encoded or contain escaped ('\n') newlines.
+    # base64-encoded or contain escaped ('\n') newlines. If not set, GitHub
+    # Actions OIDC is used instead, which requires the 'id-token:write'
+    # permission and an app configured with a matching workload federation
+    # policy.
     app-key: ''
 
-    # The git binary to use. If not sepecified, the one in the PATH is used.
+    # The git binary to use. If not specified, the one in the PATH is used.
     git-binary: ''
 ```
 
@@ -192,18 +195,18 @@ This tool is very robust:
 
 - `pushed-oid` \
   The new commit hash of the last commit pushed, or an empty string if no
-  commits were pushed. On failure, it contains the ones pushed so far. Not
-  set if 'dry-run'.
+  commits were pushed. On failure, it contains the last one pushed so far.
+  Not set if 'dry-run'.
 
 - `local-commit-oids` \
   The local commit hashes of all commits pushed corresponding to the ones in
-  commit-oids. Not set if creating a new commit from the staging area. Still
+  pushed-oids. Not set if creating a new commit from the staging area. Still
   set if 'dry-run'.
 
 - `local-commit-oid` \
-  The local commit hashes of the last commit pushed corresponding to the
-  ones in commit-oids. Not set if creating a new commit from the staging
-  area. Still set if 'dry-run'.
+  The local commit hash of the last commit pushed corresponding to the one
+  in pushed-oid. Not set if creating a new commit from the staging area.
+  Still set if 'dry-run'.
 
 <!--{/outputs}-->
 
@@ -212,19 +215,19 @@ This tool is very robust:
 <!--{cli}-->
 
 ```
-usage: npx -y push-signed-commits@v1.2.1 [options] username/repository target_branch [revision]
+usage: npx -y push-signed-commits@v1.3.0 [options] username/repository target_branch [revision]
 
-      --allow-empty             create en empty commit even if there are no changes
+      --allow-empty             create an empty commit even if there are no changes
   -m, --message message         commit message to use if creating a new commit from the staging area
-  -F, --file path               read the commit message from the specified (overrides --message)
-  -A, --user-agent str          override the user agent for GitHub API requests (default "push-signed-commits/1.2.1")
-  -k, --insecure                do not validate check tls certificates for GitHub API requests
+  -F, --file path               read the commit message from the specified file (overrides --message)
+  -A, --user-agent str          override the user agent for GitHub API requests (default "push-signed-commits/1.3.0")
+  -k, --insecure                do not validate tls certificates for GitHub API requests
   -n, --dry-run                 do not actually push commits, just print the mutations
       --github-token token      github token with contents:write permission (env GITHUB_TOKEN)
       --github-api-url url      github api url (env GITHUB_API_URL) (default "https://api.github.com")
-      --github-grqphql-url url  github graphql api url (env GITHUB_GRAPHQL_URL) (default "https://api.github.com/graphql")
-      --app app-id|client-id    authenticate as a github app with the specified id (overrides --github-token)
-      --app-key pem             the private key to use if authenticating as a github app (can be base64-encoded or contain escaped newlines) (env APP_PRIVATE_KEY)
+      --github-graphql-url url  github graphql api url (env GITHUB_GRAPHQL_URL) (default "https://api.github.com/graphql")
+      --app app-id|client-id    authenticate as a github app with the specified id (overrides --github-token, must be the client id if using github actions oidc)
+      --app-key pem             the private key to use if authenticating as a github app (can be base64-encoded or contain escaped newlines, uses github actions oidc if not set) (env APP_PRIVATE_KEY)
       --git cmd                 the git executable to use (default "git")
   -h, --help                    show this help text
   -v, --verbose                 show debug output
@@ -245,7 +248,7 @@ See [`./lib/index.ts`](./lib/index.ts).
 #### Create and push a commit if there are staged changes
 
 ```yaml
-- uses: pgaskin/push-signed-commits@v1.2.1
+- uses: pgaskin/push-signed-commits@v1.3.0
   with:
     commit-message: |
       commit message subject
@@ -254,25 +257,25 @@ See [`./lib/index.ts`](./lib/index.ts).
 ```
 
 ```bash
-GITHUB_TOKEN=github_pat_xxx npx -y push-signed-commits@v1.2.1 -m $'commit message subject\n\ncommit message body' username/repo master
+GITHUB_TOKEN=github_pat_xxx npx -y push-signed-commits@v1.3.0 -m $'commit message subject\n\ncommit message body' username/repo master
 ```
 
 #### Create and push all commits on the current branch since the last pull
 
 ```yaml
-- uses: pgaskin/push-signed-commits@v1.2.1
+- uses: pgaskin/push-signed-commits@v1.3.0
   with:
     revision: HEAD@{u}..HEAD
 ```
 
 ```bash
-GITHUB_TOKEN=github_pat_xxx npx -y push-signed-commits@v1.2.1 username/repo master HEAD@{u}..HEAD
+GITHUB_TOKEN=github_pat_xxx npx -y push-signed-commits@v1.3.0 username/repo master HEAD@{u}..HEAD
 ```
 
 #### Create and push all commits on the current branch since the last pull, then fetch the created commits
 
 ```yaml
-- uses: pgaskin/push-signed-commits@v1.2.1
+- uses: pgaskin/push-signed-commits@v1.3.0
   with:
     revision: HEAD@{u}..HEAD
   id: push
@@ -285,7 +288,7 @@ GITHUB_TOKEN=github_pat_xxx npx -y push-signed-commits@v1.2.1 username/repo mast
 The app must have `contents:write` permission. The private key can be base64-encoded or newline-escaped.
 
 ```yaml
-- uses: pgaskin/push-signed-commits@v1.2.1
+- uses: pgaskin/push-signed-commits@v1.3.0
   with:
     path: other-repo
     repository: username/other-repo
@@ -297,7 +300,7 @@ The app must have `contents:write` permission. The private key can be base64-enc
 
 ```bash
 # with a github app installation token (cli)
-APP_PRIVATE_KEY="$(< private.pem)" npx -y push-signed-commits@v1.2.1 -C other-repo --app 1234 username/other-repo master HEAD
+APP_PRIVATE_KEY="$(< private.pem)" npx -y push-signed-commits@v1.3.0 -C other-repo --app 1234 username/other-repo master HEAD
 ```
 
 #### Push a single commit to a specific branch on another repository as a GitHub App using GitHub Actions OIDC
@@ -308,7 +311,7 @@ Instead of a private key, a GitHub App installation token can be created using G
 permissions:
   id-token: write
 steps:
-  - uses: pgaskin/push-signed-commits@v1.2.1
+  - uses: pgaskin/push-signed-commits@v1.3.0
     with:
       path: other-repo
       repository: username/other-repo
@@ -319,7 +322,7 @@ steps:
 
 ```bash
 # with a github app installation token (cli, in an action)
-npx -y push-signed-commits@v1.2.1 -C other-repo --app Iv23li0000000000000 username/other-repo master HEAD
+npx -y push-signed-commits@v1.3.0 -C other-repo --app Iv23li0000000000000 username/other-repo master HEAD
 ```
 
 #### Library
