@@ -1,15 +1,15 @@
 import { type KeyObject, createPrivateKey } from 'node:crypto'
-import { readFile } from 'node:fs/promises'
 import { styleText } from 'node:util'
 import { type CommitOID, repo } from '../core/git.ts'
 import { NotPushableError, commits, createCommitOnBranchInput, staged } from '../core/commit.ts'
 import {
-  type GitHubToken, type GitHubInstallationToken,
+  type GitHubToken, type GitHubInstallationToken, type GitHubAppJwt,
   type GitHubApiUrl,
   type GitHubGraphqlUrl, setUserAgent,
-  appJwt, getRepoInstallation, createInstallationToken, revokeInstallationToken,
+  appJwt, appOidcJwt, getRepoInstallation, createInstallationToken, revokeInstallationToken,
   type CommittableBranch, type CreateCommitOnBranchInput, createCommitOnBranch,
 } from '../core/github.ts'
+import { getIDToken, hasIDToken } from '../util/gha.ts'
 
 export interface Input {
   path: string,
@@ -18,7 +18,6 @@ export interface Input {
   revision: string | null,
   allowEmpty: boolean,
   commitMessage: string,
-  commitMessageFile: string | null,
   userAgent: string,
   insecure: boolean,
   dryRun: boolean,
@@ -40,14 +39,13 @@ export interface Output {
 /** Generic entry point. */
 export async function main(log: (msg?: string) => void, input: Input, done?: (output: Output) => void): Promise<number> {
   let revoke: GitHubInstallationToken | undefined
-  let commitMessage: string
   let token: GitHubToken | undefined
   let localOIDs: CommitOID[] = []
   let remoteOIDs: CommitOID[] = []
   let notPushable = false
   try {
     if (input.insecure) {
-      process.env['NODE_TLS_REJECT_UNAUTHORIZED'] = '1'
+      process.env['NODE_TLS_REJECT_UNAUTHORIZED'] = '0'
     }
     setUserAgent(input.userAgent)
 
@@ -65,33 +63,43 @@ export async function main(log: (msg?: string) => void, input: Input, done?: (ou
       branchName: input.branch,
     }
 
-    // fail early to avoid surprises later
-    if (input.commitMessageFile != null) {
-      try {
-        commitMessage = await readFile(input.commitMessageFile, 'utf-8')
-      } catch (err) {
-        throw new Error(`Failed to read commit message from file ${JSON.stringify(input.commitMessageFile)}: ${err instanceof Error ? err.message : err}`)
-      }
-    } else {
-      commitMessage = input.commitMessage
-    }
-
     // fail early so we don't create tokens we won't use
     const r = await repo(input.git, input.path)
 
     if (!input.dryRun) {
       if (input.appId != null) {
-        if (!input.appKey) {
-          throw new Error(`App private key is required if app id is set`)
+        let jwt: GitHubAppJwt
+        let idToken: string | undefined
+        if (input.appKey) {
+          jwt = appJwt(input.appId, input.appKey)
+        } else {
+          if (!hasIDToken()) {
+            throw new Error(`App private key is required if app id is set, unless authenticating with GitHub Actions OIDC (requires the id-token:write permission)`)
+          }
+          if (/^[0-9]+$/.test(input.appId)) {
+            throw new Error(`App client id (not the numeric app id) is required when authenticating with GitHub Actions OIDC`)
+          }
+          try {
+            log(styleText('white', `Getting GitHub Actions OIDC token for app ${input.appId}`))
+            idToken = await getIDToken(`${process.env['GITHUB_SERVER_URL'] || 'https://github.com'}/login/oauth`)
+          } catch (err) {
+            throw new Error(`Failed to get GitHub Actions OIDC token: ${err}`)
+          }
+          jwt = appOidcJwt(input.appId, idToken)
         }
         try {
-          const jwt = appJwt(input.appId, input.appKey)
           log(styleText('white', `Getting app ${input.appId} installation for repo ${input.repository}`))
           const installID = await getRepoInstallation(input.githubApiUrl, jwt, input.repository)
           log(styleText('white', `Generating app token for app ${input.appId} installation ${installID}`))
           token = revoke = await createInstallationToken(input.githubApiUrl, jwt, input.repository, installID)
           log(styleText('white', `Have app installation token`))
         } catch (err) {
+          const claims = idToken !== undefined ? jwtClaims(idToken) : undefined
+          if (claims !== undefined) {
+            log(styleText('yellow', `GitHub Actions OIDC token claims:`))
+            log(styleText('gray', JSON.stringify(claims, null, 2)))
+            throw new Error(`Failed to create app installation token for repo ${input.repository} (check whether the token claims match a workload federation policy for the app): ${err}`)
+          }
           throw new Error(`Failed to create app installation token for repo ${input.repository}: ${err}`)
         }
         log()
@@ -118,7 +126,7 @@ export async function main(log: (msg?: string) => void, input: Input, done?: (ou
       }
     }
     if (input.revision == null) {
-      const commit = await staged(r, commitMessage)
+      const commit = await staged(r, input.commitMessage)
       const commitInput = await createCommitOnBranchInput(r, commit)
       if (!input.allowEmpty && commit.changes.length === 0) {
         log(`${styleText('yellow', `No changes to commit from staging area`)}`)
@@ -220,4 +228,14 @@ export function validateBaseUrl(str: string) {
   if (u.username || u.password) {
     throw new TypeError(`Must not have credentials`)
   }
+}
+
+function jwtClaims(jwt: string): unknown {
+  try {
+    const claims = JSON.parse(Buffer.from(jwt.split('.')[1] ?? '', 'base64url').toString('utf-8'))
+    if (claims !== null && typeof claims === 'object' && !Array.isArray(claims)) {
+      return claims
+    }
+  } catch {}
+  return undefined
 }

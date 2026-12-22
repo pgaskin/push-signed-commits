@@ -80,7 +80,7 @@ describe('fetchRetry', () => {
       { status: 500, body: 'error' },
       { status: 500, body: 'error' },
     )
-    await rejects(github.fetchRetry(github.withRetries(tok, 2), url, init), /reponse status 500/)
+    await rejects(github.fetchRetry(github.withRetries(tok, 2), url, init), /response status 500/)
     strictEqual(ctx.fetches.length, 3) // 1 initial + 2 retries
   })
 
@@ -88,7 +88,7 @@ describe('fetchRetry', () => {
     using _ = mockFetch(
       { status: 500, body: 'error' },
     )
-    await rejects(github.fetchRetry(github.withRetries(tok, 0), url, init), /reponse status 500/)
+    await rejects(github.fetchRetry(github.withRetries(tok, 0), url, init), /response status 500/)
   })
 
   it('throws immediately when fetch throws', async () => {
@@ -147,18 +147,36 @@ describe('fetchRetry', () => {
     ok(ctx.timeouts[0] >= 3000 && ctx.timeouts[0] <= 5000, `expected ~4000ms delay, got ${ctx.timeouts[0]}ms`)
   })
 
-  it('uses x-ratelimit-reset header', async () => {
+  it('uses x-ratelimit-reset header if the rate limit is exhausted', async () => {
     using ctx = mockFetch(
-      { status: 500, body: 'error', headers: { 'x-ratelimit-reset': `${Math.floor((Date.now() + 5000) / 1000)}` } },
+      { status: 429, body: 'error', headers: { 'x-ratelimit-remaining': '0', 'x-ratelimit-reset': `${Math.floor((Date.now() + 5000) / 1000)}` } },
       { status: 200, body: 'ok' },
     )
     await github.fetchRetry(github.withRetries(tok, 1), url, init)
-    ok(ctx.timeouts[0] >= 3000 && ctx.timeouts[0] <= 6000, `expected ~5000ms delay, got ${ctx.timeouts[0]}`)
+    ok(ctx.timeouts[0] >= 4000 && ctx.timeouts[0] <= 7000, `expected ~6000ms delay, got ${ctx.timeouts[0]}`)
+  })
+
+  it('ignores x-ratelimit-reset header if the rate limit is not exhausted', async () => {
+    using ctx = mockFetch(
+      { status: 500, body: 'error', headers: { 'x-ratelimit-remaining': '4999', 'x-ratelimit-reset': `${Math.floor((Date.now() + 3600000) / 1000)}` } },
+      { status: 200, body: 'ok' },
+    )
+    await github.fetchRetry(github.withRetries(tok, 1), url, init)
+    strictEqual(ctx.timeouts[0], 1000)
+  })
+
+  it('waits 60s for a secondary rate limit if the rate limit is not exhausted', async () => {
+    using ctx = mockFetch(
+      { status: 403, body: 'secondary rate limit', headers: { 'x-ratelimit-remaining': '4999', 'x-ratelimit-reset': `${Math.floor((Date.now() + 3600000) / 1000)}` } },
+      { status: 200, body: 'ok' },
+    )
+    await github.fetchRetry(github.withRetries(tok, 1), url, init)
+    strictEqual(ctx.timeouts[0], 60000)
   })
 
   it('prefers Retry-After over x-ratelimit-reset header', async () => {
     using ctx = mockFetch(
-      { status: 500, body: 'error', headers: { 'Retry-After': '1', 'x-ratelimit-reset': `${Math.floor((Date.now() + 5000) / 1000)}` } },
+      { status: 429, body: 'error', headers: { 'Retry-After': '1', 'x-ratelimit-remaining': '0', 'x-ratelimit-reset': `${Math.floor((Date.now() + 5000) / 1000)}` } },
       { status: 200, body: 'ok' },
     )
     await github.fetchRetry(github.withRetries(tok, 1), url, init)

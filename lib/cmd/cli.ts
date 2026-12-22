@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 import { Console } from 'node:console'
+import { readFileSync } from 'node:fs'
 import { EOL } from 'node:os'
 import { styleText } from 'node:util'
 import {
@@ -62,17 +63,18 @@ export async function main(opts: {
 }
 
 const spec = {
-  allowEmpty: { type: 'bool', long: 'allow-empty', help: 'create en empty commit even if there are no changes' }, // matches git-commit
+  allowEmpty: { type: 'bool', long: 'allow-empty', help: 'create an empty commit even if there are no changes' }, // matches git-commit
   commitMessage: { type: 'str', kind: 'message', short: 'm', long: 'message', help: 'commit message to use if creating a new commit from the staging area' }, // matches git-commit
-  commitMessageFile: { type: 'str', kind: 'path', short: 'F', long: 'file', help: 'read the commit message from the specified (overrides --message)', parse: p => p || null }, // matches git-commit
+  commitMessageFile: { type: 'str', kind: 'path', short: 'F', long: 'file', help: 'read the commit message from the specified file (overrides --message)', parse: p => p ? readFileSync(p, { encoding: 'utf-8' }) : null }, // matches git-commit
   userAgent: { type: 'str', short: 'A', long: 'user-agent', default: makeUserAgent(), help: 'override the user agent for GitHub API requests' }, // matches curl
-  insecure: { type: 'bool', short: 'k', long: 'insecure', help: 'do not validate check tls certificates for GitHub API requests' }, // matches curl
+  insecure: { type: 'bool', short: 'k', long: 'insecure', help: 'do not validate tls certificates for GitHub API requests' }, // matches curl
   dryRun: { type: 'bool', short: 'n', long: 'dry-run', help: 'do not actually push commits, just print the mutations' }, // matches most tools
   githubToken: { type: 'str', kind: 'token', long: 'github-token', env: 'GITHUB_TOKEN', help: 'github token with contents:write permission', parse: t => t ? t as GitHubToken : null }, // env is standard
   githubApiUrl: { type: 'str', kind: 'url', long: 'github-api-url', env: 'GITHUB_API_URL', help: 'github api url', default: DefaultGitHubApi, parse: u => (validateBaseUrl(u), u as GitHubApiUrl) }, // env is standard
-  githubGraphqlUrl: { type: 'str', kind: 'url', long: 'github-grqphql-url', env: 'GITHUB_GRAPHQL_URL', help: 'github graphql api url', default: DefaultGitHubGraphql, parse: u => (validateBaseUrl(u), u as GitHubGraphqlUrl) }, // env is standard
-  appId: { type: 'str', kind: 'app-id|client-id', long: 'app', help: 'authenticate as a github app with the specified id (overrides --github-token)', parse: n => n || null },
-  appKey: { type: 'str', kind: 'pem', long: 'app-key', env: 'APP_PRIVATE_KEY', help: 'the private key to use if authenticating as a github app (can be base64-encoded or contain escaped newlines)', parse: s => s ? parsePrivateKey(s) : null },
+  githubGraphqlUrl: { type: 'str', kind: 'url', long: 'github-graphql-url', env: 'GITHUB_GRAPHQL_URL', help: 'github graphql api url', default: DefaultGitHubGraphql, parse: u => (validateBaseUrl(u), u as GitHubGraphqlUrl) }, // env is standard
+  githubGraphqlUrlOld: { type: 'str', kind: 'url', long: 'github-grqphql-url', parse: u => u ? (validateBaseUrl(u), u as GitHubGraphqlUrl) : null }, // for backwards compat (typo through v1.2.1)
+  appId: { type: 'str', kind: 'app-id|client-id', long: 'app', help: 'authenticate as a github app with the specified id (overrides --github-token, must be the client id if using github actions oidc)', parse: n => n || null },
+  appKey: { type: 'str', kind: 'pem', long: 'app-key', env: 'APP_PRIVATE_KEY', help: 'the private key to use if authenticating as a github app (can be base64-encoded or contain escaped newlines, uses github actions oidc if not set)', parse: s => s ? parsePrivateKey(s) : null },
   noRestFallback: { type: 'bool', long: 'no-rest-fallback', help: 'do not attempt to use the rest api to create new branches or to create commits which cannot be represented with the graphql api (see the README for more info)' },
   git: { type: 'str', kind: 'cmd', long: 'git', help: 'the git executable to use', default: 'git' },
   help: { type: 'bool', short: 'h', long: 'help', help: 'show this help text' },
@@ -108,7 +110,12 @@ export function inputs(env: NodeJS.ProcessEnv, argv: string[]): Input & {
     branch: args[1],
     revision: args.length > 2 ? args[2] : null,
   }
-  return {...opts, ...pos}
+  const {commitMessageFile, githubGraphqlUrlOld, ...opt} = opts
+  return {
+    ...opt, ...pos,
+    commitMessage: commitMessageFile ?? opt.commitMessage,
+    githubGraphqlUrl: githubGraphqlUrlOld ?? opt.githubGraphqlUrl,
+  }
 }
 
 if (import.meta.main) {

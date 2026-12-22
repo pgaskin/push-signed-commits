@@ -26,7 +26,7 @@ npm run lint     # type-check code
 npm run build    # compile js files with stripped types
 npm run release  # regenerate parts of the readme from action.yml and package.json
 npm run test     # run tests with coverage
-npm run cli      # run lib/main.ts from source
+npm run cli      # run lib/cmd/cli.ts from source
 ```
 
 You should develop and test on the latest minor release of the oldest supported node version and the latest version of git.
@@ -35,13 +35,13 @@ The `npm run build` script is only necessary when publishing the package since n
 
 Don't commit the result of `npm run release` since it'll automatically get run when doing a release so the readme refers to the latest version.
 
-All process/platform-related code should be in `cmd/action.ts`, `cmd/main.ts`. Stuff needed for GitHub Actions can also go in`util/gha.ts`. If-wrapped global env stuff can go in `util/util.ts`.
+All process/platform-related code should be in `cmd/action.ts`, `cmd/main.ts`. Stuff needed for GitHub Actions can also go in `util/gha.ts`. If-wrapped global env stuff can go in `util/util.ts`.
 
 Nothing should write to console/stdout/stderr except for `cmd/main.ts` via the `log` function passed to it and the `main` function in `cmd/action.ts` and `cmd/main.ts`.
 
 The `npm run cli` script is useful for development since it doesn't require `npm run build`.
 
-You can also run the action with a command like `env INPUT_EXAMPLE-KEY=value node lib/action.ts` (yes, that's a dash in an env var, which is why we need to use the `env` command to set it) for local testing.
+You can also run the action with a command like `env INPUT_EXAMPLE-KEY=value node lib/cmd/action.ts` (yes, that's a dash in an env var, which is why we need to use the `env` command to set it) for local testing.
 
 Do not add any non-development dependencies.
 

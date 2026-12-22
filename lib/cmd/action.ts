@@ -28,7 +28,7 @@ export class ActionInputError extends Error {
   }
 }
 
-/** GitHub Actions point. */
+/** GitHub Actions entry point. */
 export async function main(opts: {
   env: NodeJS.ProcessEnv,
   stderr: NodeJS.WriteStream,
@@ -63,15 +63,14 @@ export function inputs(env: NodeJS.ProcessEnv): Input {
     branch: getInput('branch'),
     revision: getInput('revision') || null,
     allowEmpty: getBoolInput('allow-empty') ?? false,
-    commitMessage: getInput('commit-message'),
-    commitMessageFile: getFileInput('commit-message-file') ?? null,
+    commitMessage: getFileInput('commit-message-file') ?? getInput('commit-message'),
     userAgent: getInput('user-agent') || makeUserAgent(),
     insecure: getBoolInput('insecure') ?? false,
     dryRun: getBoolInput('dry-run') ?? false,
     githubToken: getInput('github-token') as GitHubToken,
     githubApiUrl: getUrlInput('github-api-url') as GitHubApiUrl || env['GITHUB_API_URL'] as GitHubApiUrl || DefaultGitHubApi,
     githubGraphqlUrl: getUrlInput('github-graphql-url') as GitHubGraphqlUrl || env['GITHUB_GRAPHQL_URL'] as GitHubGraphqlUrl || DefaultGitHubGraphql,
-    appId: getInput('app-id') ?? null,
+    appId: getInput('app-id') || null,
     appKey: getKeyInput('app-key') ?? null,
     noRestFallback: getBoolInput('no-rest-fallback') ?? false,
     git: getInput('git-binary') || 'git',
@@ -111,6 +110,7 @@ function getUrlInput(name: string): string | undefined {
     } catch (err) {
       throw new ActionInputError(name, `${err instanceof Error ? err.message : err}`)
     }
+    return str
   }
   return
 }
